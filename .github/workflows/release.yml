@@ -1,0 +1,57 @@
+name: Release Portable Builds (Linux & Windows)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Linux release & package portable bundle
+        run: |
+          chmod +x scripts/package_portable_linux.sh
+          ./scripts/package_portable_linux.sh
+          cd dist
+          tar -czf audiosync-mux-linux-x86_64-portable.tar.gz audiosync-mux-linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audiosync-mux-linux-x86_64-portable
+          path: dist/audiosync-mux-linux-x86_64-portable.tar.gz
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Windows release & package portable bundle
+        shell: pwsh
+        run: |
+          ./scripts/package_portable_windows.ps1
+          Compress-Archive -Path dist/audiosync-mux-windows -DestinationPath dist/audiosync-mux-windows-x86_64-portable.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audiosync-mux-windows-x86_64-portable
+          path: dist/audiosync-mux-windows-x86_64-portable.zip
+
+  publish-release:
+    needs: [build-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/audiosync-mux-linux-x86_64-portable/audiosync-mux-linux-x86_64-portable.tar.gz
+            artifacts/audiosync-mux-windows-x86_64-portable/audiosync-mux-windows-x86_64-portable.zip
