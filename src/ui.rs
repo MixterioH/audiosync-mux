@@ -24,6 +24,7 @@ pub struct AudioSyncApp {
     // Remembered Track 2 rect & canvas size for drag-and-drop and resize detection
     last_track2_rect: Option<Rect>,
     last_canvas_size: Vec2,
+    timeline_height: f32,
 }
 
 impl AudioSyncApp {
@@ -57,6 +58,7 @@ impl AudioSyncApp {
             drag_track2_start_offset: 0.0,
             last_track2_rect: None,
             last_canvas_size: Vec2::ZERO,
+            timeline_height: 255.0,
         }
     }
 
@@ -462,14 +464,41 @@ impl AudioSyncApp {
 
     fn draw_bottom_timeline(&mut self, ctx: &egui::Context) {
         let lang = self.cur_lang();
-        let max_panel_h = (ctx.screen_rect().height() * 0.62).max(260.0);
+        let max_panel_h = (ctx.screen_rect().height() * 0.65).max(260.0);
+        self.timeline_height = self.timeline_height.clamp(225.0, max_panel_h);
+
         egui::TopBottomPanel::bottom("timeline_panel")
-            .resizable(true)
-            .min_height(225.0)
-            .max_height(max_panel_h)
-            .default_height(255.0)
+            .resizable(false)
+            .exact_height(self.timeline_height)
             .frame(egui::Frame::NONE.fill(Color32::from_rgb(18, 20, 24)).inner_margin(6.0))
             .show(ctx, |ui| {
+                // Dedicated draggable resize handle at the top edge of the timeline panel
+                let (sep_rect, sep_resp) = ui.allocate_exact_size(
+                    Vec2::new(ui.available_width(), 6.0),
+                    Sense::drag(),
+                );
+                if sep_resp.hovered() || sep_resp.dragged() {
+                    ui.ctx().set_cursor_icon(CursorIcon::ResizeVertical);
+                }
+                let sep_col = if sep_resp.dragged() {
+                    Color32::from_rgb(90, 175, 255)
+                } else if sep_resp.hovered() {
+                    Color32::from_rgb(70, 90, 120)
+                } else {
+                    Color32::from_rgb(40, 45, 55)
+                };
+                let bar_rect = Rect::from_center_size(
+                    sep_rect.center(),
+                    Vec2::new(60.0, 3.0),
+                );
+                ui.painter().rect_filled(bar_rect, 2.0, sep_col);
+
+                if sep_resp.dragged() {
+                    let dy = sep_resp.drag_delta().y;
+                    self.timeline_height = (self.timeline_height - dy).clamp(225.0, max_panel_h);
+                    self.ctrl.set_follow_playhead(false);
+                }
+
                 let (
                     total_dur,
                     playhead,
