@@ -42,4 +42,4 @@ Replace movie audio without re-encoding, add dubbed audio to a video, sync audio
 
 ## About
 
-AudioSync Mux was made by Hendel. It is written in Rust, uses FFmpeg for the media work, and runs on Windows and Linux.
+AudioSync Mux was made by Hendel. It is written in Rust, uses FFmpeg for the media work, and runs on Windows and Linux. The project is free and open source under the GNU General Public License v3.0, which means anyone can use, study and modify it, and any fork or modified version must also stay free and open source under the same license.
